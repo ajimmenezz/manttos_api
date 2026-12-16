@@ -48,6 +48,7 @@ use App\Http\Controllers\Api\DirectoryController;
 use App\Http\Controllers\Api\EventCommentController;
 use App\Http\Controllers\Api\AppErrorLogController;
 use App\Http\Controllers\Api\EventController;
+use App\Http\Controllers\Api\EventMassController;
 use App\Http\Controllers\Api\EventDashboardController;
 use App\Http\Controllers\Api\ServiceSheetExportController;
 use App\Http\Controllers\Api\EventTypeController;
@@ -569,10 +570,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/events/devices',         [EventController::class, 'deviceOptions']); // antes del wildcard {event}
     Route::get('/events/device-filters',  [EventController::class, 'deviceFilterOptions']); // antes del wildcard {event}
     Route::get('/events/directory-fields', [EventController::class, 'directoryFields']); // antes del wildcard {event}
+    Route::post('/events/mass-group',     [EventMassController::class, 'group']);   // antes del wildcard {event}
     Route::post('/events',                [EventController::class, 'store']);
     Route::get('/events/{event}',         [EventController::class, 'show']);
     Route::put('/events/{event}',         [EventController::class, 'update']);
     Route::post('/events/{event}/status', [EventController::class, 'changeStatus']);
+    Route::delete('/events/{event}/mass-group', [EventMassController::class, 'ungroup']); // sacar de la falla masiva
     Route::get('/events/{event}/assignable', [EventController::class, 'assignable']); // candidatos a asignación
     Route::post('/events/{event}/assign',  [EventController::class, 'assign']);       // asignar / reasignar / retirar
     Route::post('/events/{event}/diagnose', [EventController::class, 'diagnose']);

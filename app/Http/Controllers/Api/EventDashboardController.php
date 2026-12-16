@@ -50,6 +50,8 @@ class EventDashboardController extends Controller
             ->when($dateFrom, fn ($q) => $q->whereRaw('COALESCE(events.occurred_at, events.created_at) >= ?', [$dateFrom]))
             ->when($dateTo,   fn ($q) => $q->whereRaw('COALESCE(events.occurred_at, events.created_at) <= ?', [$dateTo]));
         $this->scopeEvents($request, $base);
+        // Una falla masiva cuenta como UN evento: los agrupados dentro de ella no se suman aparte.
+        $base->whereNull('events.parent_event_id');
 
         // Filtro por naturaleza (incidente/solicitud) requiere join lógico vía tipo
         if ($request->filled('nature')) {
@@ -840,6 +842,8 @@ class EventDashboardController extends Controller
             ->when($dateFrom, fn ($q) => $q->whereRaw('COALESCE(events.occurred_at, events.created_at) >= ?', [$dateFrom]))
             ->when($dateTo,   fn ($q) => $q->whereRaw('COALESCE(events.occurred_at, events.created_at) <= ?', [$dateTo]));
         $this->scopeEvents($request, $base);
+        // Una falla masiva cuenta como UN evento: los agrupados dentro de ella no se suman aparte.
+        $base->whereNull('events.parent_event_id');
         if ($request->filled('nature')) {
             $base->whereIn('events.event_type_id', EventType::where('nature', $request->nature)->pluck('id'));
         }
@@ -1111,6 +1115,8 @@ class EventDashboardController extends Controller
             ->when($dateFrom, fn ($q) => $q->whereRaw('COALESCE(events.occurred_at, events.created_at) >= ?', [$dateFrom]))
             ->when($dateTo,   fn ($q) => $q->whereRaw('COALESCE(events.occurred_at, events.created_at) <= ?', [$dateTo]));
         $this->scopeEvents($request, $base);
+        // Una falla masiva cuenta como UN evento: los agrupados dentro de ella no se suman aparte.
+        $base->whereNull('events.parent_event_id');
 
         if ($request->filled('nature')) {
             $typeIds = EventType::where('nature', $request->nature)->pluck('id');

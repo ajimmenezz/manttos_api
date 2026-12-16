@@ -17,6 +17,7 @@ use App\Models\EventTypeTransition;
 use App\Models\Site;
 use App\Models\User;
 use App\Services\Events\EventAutomationEngine;
+use App\Services\Events\MassFaultService;
 use App\Services\Notifications\Notifier;
 use App\Services\Webhooks\WebhookDispatcher;
 use Carbon\Carbon;
@@ -75,7 +76,8 @@ class EventController extends Controller
         $query = Event::query()
             ->with(['eventType:id,label,nature,color', 'system:id,label', 'status:id,key,label,color,is_terminal',
                     'site:id,name,client_id', 'client:id,name,short_name', 'creator:id,name', 'assignee:id,name',
-                    'device:id,name,device_type,custom_fields'])
+                    'device:id,name,device_type,custom_fields', 'parent:id,folio'])
+            ->withCount('children')
             ->when($request->filled('client_id'),     fn ($q) => $q->where('events.client_id', $request->client_id))
             ->when($request->filled('site_id'),       fn ($q) => $q->where('events.site_id', $request->site_id))
             ->when($request->filled('system_id'),     fn ($q) => $q->where('events.system_id', $request->system_id))
@@ -85,6 +87,10 @@ class EventController extends Controller
             // Pool: sólo eventos sin asignar (bandeja "Sin asignar") o por asignado.
             ->when($request->boolean('unassigned'),   fn ($q) => $q->whereNull('events.assigned_to'))
             ->when($request->filled('assigned_to'),   fn ($q) => $q->where('events.assigned_to', $request->assigned_to))
+            // Fallas masivas: solo las madres, solo los agrupados de una, o esconder los agrupados.
+            ->when($request->boolean('is_mass'),      fn ($q) => $q->where('events.is_mass', true))
+            ->when($request->filled('parent_event_id'), fn ($q) => $q->where('events.parent_event_id', (int) $request->parent_event_id))
+            ->when($request->boolean('top_level'),    fn ($q) => $q->whereNull('events.parent_event_id'))
             ->when($request->filled('search'),        fn ($q) => $q->where(fn ($s) =>
                 $s->where('events.folio', 'ilike', "%{$request->search}%")
                   ->orWhere('events.description', 'ilike', "%{$request->search}%")))
@@ -630,7 +636,25 @@ class EventController extends Controller
 
         $event->load(['eventType', 'system:id,label', 'status', 'site:id,name,client_id',
             'client:id,name,short_name', 'device:id,name,device_type,location,custom_fields', 'creator:id,name', 'assignee:id,name',
-            'history.toStatus:id,label,color,sla_tier_id', 'history.fromStatus:id,label', 'history.user:id,name']);
+            'history.toStatus:id,label,color,sla_tier_id', 'history.fromStatus:id,label', 'history.user:id,name',
+            // Falla masiva: la madre (si está agrupado), sus agrupados y los dispositivos afectados.
+            'parent:id,folio,status_id,description', 'parent.status:id,label,color,is_terminal',
+            'children' => fn ($q) => $q->select('id', 'folio', 'parent_event_id', 'status_id', 'device_id', 'description', 'occurred_at', 'created_at')
+                ->orderBy('id'),
+            'children.status:id,label,color,is_terminal', 'children.device:id,name',
+            'affectedDevices.device:id,name']);
+
+        // Falla masiva: solo lo que el usuario alcanza. Un rol acotado (solicitante, ingeniero que ve el evento por
+        // tenerlo asignado) no debe enterarse de folios ni descripciones de eventos fuera de su alcance.
+        if ($event->is_mass || $event->parent_event_id) {
+            $related = $event->children->pluck('id')->push($event->parent_event_id)->filter()->values();
+            $visible = $related->isEmpty() ? collect() : $this->scopeEvents($request, Event::query()->whereIn('events.id', $related))
+                ->pluck('events.id')->flip();
+            $event->setRelation('children', $event->children->filter(fn ($c) => $visible->has($c->id))->values());
+            if ($event->parent && ! $visible->has($event->parent->id)) {
+                $event->parent->setAttribute('description', null);
+            }
+        }
 
         // Formulario del tipo×sistema (campos activos) para render/captura.
         $fields = EventTypeField::where('event_type_id', $event->event_type_id)
@@ -865,7 +889,12 @@ class EventController extends Controller
             'status_changed', $actor->id, ['status_key' => optional($target)->key],
         );
 
-        return response()->json(['message' => 'Estado actualizado.', 'event' => $event->fresh(['status'])]);
+        // Falla masiva: al cerrar la causa se cierran sus agrupados abiertos (con nota en cada historial).
+        $cascaded = $target ? app(MassFaultService::class)->cascadeClose($event->fresh(), $target, $actor) : 0;
+
+        return response()->json(['message' => $cascaded > 0
+            ? "Estado actualizado. Se cerraron también {$cascaded} evento(s) agrupado(s)."
+            : 'Estado actualizado.', 'event' => $event->fresh(['status']), 'cascaded' => $cascaded]);
     }
 
     // ─── Asignación: pool → ingeniero (y reasignar / retirar) ─────

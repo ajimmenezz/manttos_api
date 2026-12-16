@@ -16,3 +16,7 @@ Schedule::command('app-errors:prune')->dailyAt('03:20');
 
 // Almacenamiento: confirma contra Google Drive las subidas que el cliente no cerró.
 Schedule::command('storage:reconcile')->everyFifteenMinutes()->withoutOverlapping();
+
+// Fallas masivas de CLSS: agrupa las ráfagas del mismo panel y lazo en una sola incidencia (apagado por omisión
+// en la integración; si está apagado, el comando no hace nada).
+Schedule::command('clss:fallas-masivas')->everyFifteenMinutes()->withoutOverlapping();

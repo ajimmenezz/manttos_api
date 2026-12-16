@@ -34,6 +34,16 @@ class ClssProvider extends AbstractIntegrationProvider
         return [
             ['key' => 'url',   'label' => 'URL del tablero CLSS', 'type' => 'url',      'required' => true, 'secret' => false, 'placeholder' => 'https://clss.siccob.com.mx', 'help' => 'La dirección del tablero, sin / al final.'],
             ['key' => 'token', 'label' => 'Llave de lectura',     'type' => 'password', 'required' => true, 'secret' => true,  'help' => 'Empieza con «clss_». La genera el administrador del tablero; solo permite leer.'],
+            // Fallas masivas (comando clss:fallas-masivas, cada 15 min). Apagado por omisión.
+            ['key' => 'mass_enabled',       'label' => 'Detectar fallas masivas',          'type' => 'boolean', 'required' => false, 'secret' => false, 'help' => 'Agrupa en una sola incidencia las ráfagas de fallas del mismo panel y lazo.'],
+            ['key' => 'mass_threshold',     'label' => 'Fallas mínimas para una masiva',   'type' => 'text',    'required' => false, 'secret' => false, 'placeholder' => '10', 'help' => 'Cuántas fallas del mismo panel y lazo, dentro de la ventana, cuentan como una falla masiva.'],
+            ['key' => 'mass_window',        'label' => 'Ventana en segundos',              'type' => 'text',    'required' => false, 'secret' => false, 'placeholder' => '120', 'help' => 'Tiempo máximo entre la primera y la última falla de la ráfaga.'],
+            ['key' => 'mass_event_type_id', 'label' => 'Tipo de evento (id)',              'type' => 'text',    'required' => false, 'secret' => false, 'help' => 'Tipo con el que se registra la falla masiva. Se consulta en Catálogos › Tipos de evento.'],
+            ['key' => 'mass_system_id',     'label' => 'Sistema (id)',                     'type' => 'text',    'required' => false, 'secret' => false, 'help' => 'Sistema de detección de incendio al que pertenece la incidencia.'],
+            ['key' => 'mass_user_email',    'label' => 'Registrar a nombre de (correo)',   'type' => 'email',   'required' => false, 'secret' => false, 'help' => 'Usuario que aparece como creador. Vacío = el primer superadministrador.'],
+            ['key' => 'mass_field_panel',   'label' => 'Campo del directorio: panel',      'type' => 'text',    'required' => false, 'secret' => false, 'help' => 'Clave del campo del directorio con el panel, para ligar cada falla a su dispositivo.'],
+            ['key' => 'mass_field_lazo',    'label' => 'Campo del directorio: lazo',       'type' => 'text',    'required' => false, 'secret' => false],
+            ['key' => 'mass_field_direccion','label' => 'Campo del directorio: dirección', 'type' => 'text',    'required' => false, 'secret' => false],
         ];
     }
 

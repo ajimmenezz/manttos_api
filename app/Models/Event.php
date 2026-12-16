@@ -19,6 +19,9 @@ class Event extends Model
         'system_id',
         'event_type_id',
         'device_id',
+        'parent_event_id',
+        'is_mass',
+        'mass_origin',
         'status_id',
         'priority',
         'impact',
@@ -54,6 +57,8 @@ class Event extends Model
             'scheduled_attention_at' => 'datetime',
             'priority_auto'          => 'boolean',
             'archived_at'            => 'datetime',
+            'is_mass'                => 'boolean',
+            'mass_origin'            => 'array',
         ];
     }
 
@@ -91,6 +96,13 @@ class Event extends Model
     public function status()    { return $this->belongsTo(EventStatus::class, 'status_id'); }
     public function creator()   { return $this->belongsTo(User::class, 'created_by')->withTrashed(); }
     public function assignee()  { return $this->belongsTo(User::class, 'assigned_to')->withTrashed(); }
+
+    /** Falla masiva a la que pertenece este evento (si fue agrupado). */
+    public function parent()          { return $this->belongsTo(Event::class, 'parent_event_id'); }
+    /** Eventos agrupados dentro de esta falla masiva. */
+    public function children()        { return $this->hasMany(Event::class, 'parent_event_id'); }
+    /** Dispositivos afectados por esta falla masiva. */
+    public function affectedDevices() { return $this->hasMany(EventAffectedDevice::class)->orderBy('id'); }
 
     public function history()
     {

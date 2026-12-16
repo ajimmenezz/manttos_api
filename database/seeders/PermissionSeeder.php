@@ -111,6 +111,7 @@ class PermissionSeeder extends Seeder
         'events.create',
         'events.fill-form',            // capturar formulario / clasificación / dispositivo
         'events.change-status',
+        'events.mass-manage',          // agrupar/desagrupar eventos en una falla masiva
         'events.comment',              // conversación / @menciones
         'events.assign',               // asignar/reasignar un evento a un ingeniero (pool)
         'events.archive',              // archivar/restaurar eventos (fuera de interfaz y reportes; superadmin-only por defecto)
