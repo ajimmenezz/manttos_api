@@ -890,7 +890,7 @@ class EventController extends Controller
         );
 
         // Falla masiva: al cerrar la causa se cierran sus agrupados abiertos (con nota en cada historial).
-        $cascaded = $target ? app(MassFaultService::class)->cascadeClose($event->fresh(), $target, $actor) : 0;
+        $cascaded = $target ? app(MassFaultService::class)->cascadeClose($event->fresh(), $target, $actor, fn ($q) => $this->scopeEvents($request, $q)) : 0;
 
         return response()->json(['message' => $cascaded > 0
             ? "Estado actualizado. Se cerraron también {$cascaded} evento(s) agrupado(s)."

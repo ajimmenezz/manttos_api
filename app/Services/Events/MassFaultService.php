@@ -143,13 +143,18 @@ class MassFaultService
     /**
      * Cierra en cascada los agrupados abiertos cuando la madre pasa a un estado terminal. Devuelve cuántos cerró.
      */
-    public function cascadeClose(Event $parent, EventStatus $target, ?User $actor): int
+    /**
+     * @param  callable|null  $scope  recibe el query de los hijos y lo recorta al alcance de quien cierra; un hijo
+     *                                que esa persona no alcanza se queda abierto (se cierra por su cuenta).
+     */
+    public function cascadeClose(Event $parent, EventStatus $target, ?User $actor, ?callable $scope = null): int
     {
         if (! $parent->is_mass || ! $target->is_terminal) {
             return 0;
         }
         $terminal = EventStatus::where('is_terminal', true)->pluck('id');
-        $open = $parent->children()->whereNotIn('status_id', $terminal)->whereNull('archived_at')->get();
+        $query = $parent->children()->getQuery()->whereNotIn('events.status_id', $terminal)->whereNull('events.archived_at');
+        $open = ($scope ? $scope($query) : $query)->get();
         if ($open->isEmpty()) {
             return 0;
         }
