@@ -3,7 +3,7 @@
 > **Este archivo se GENERA.** No lo edite a mano: se sobrescribe.
 > `php artisan manttos:inventario`
 >
-> Generado el 2026-11-19 05:02
+> Generado el 2026-12-16 23:35
 > Contra `mantenimientos` en `local`.
 
 Los **hechos** salen del router y del esquema, así que no pueden mentir. El
@@ -17,13 +17,13 @@ contra un ambiente atrasado, dirá lo de ese ambiente.
 
 | | |
 |---|---:|
-| Rutas de API | **516** |
-| — con guarda declarada | **516** |
+| Rutas de API | **518** |
+| — con guarda declarada | **518** |
 | — sin guarda declarada | **0** |
-| Tablas (`mantenimientos`) | **91** |
-| Migraciones | **126** |
-| Comandos propios | **13** |
-| Modelos | **73** |
+| Tablas (`mantenimientos`) | **92** |
+| Migraciones | **127** |
+| Comandos propios | **14** |
+| Modelos | **74** |
 
 > «Sin guarda declarada» incluye lo público por diseño —webhooks entrantes,
 > login, páginas abiertas—: no todas son un pendiente.
@@ -423,6 +423,7 @@ controlador puede moverse de carpeta, pero la URL que consume el front no.
 | `GET` | `/api/events/directory-fields` | `api` · `auth:sanctum` |
 | `GET` | `/api/events/export` | `api` · `auth:sanctum` |
 | `GET` | `/api/events/form-fields` | `api` · `auth:sanctum` |
+| `POST` | `/api/events/mass-group` | `api` · `auth:sanctum` |
 | `GET` | `/api/events/plan-devices` | `api` · `auth:sanctum` |
 | `GET` | `/api/events/report-list` | `api` · `auth:sanctum` |
 | `GET` | `/api/events/report-pdf` | `api` · `auth:sanctum` |
@@ -444,6 +445,7 @@ controlador puede moverse de carpeta, pero la URL que consume el front no.
 | `PUT` | `/api/events/{event}/comments/{comment}` | `api` · `auth:sanctum` |
 | `GET` | `/api/events/{event}/conversation` | `api` · `auth:sanctum` · `permission:chat.use` |
 | `POST` | `/api/events/{event}/diagnose` | `api` · `auth:sanctum` |
+| `DELETE` | `/api/events/{event}/mass-group` | `api` · `auth:sanctum` |
 | `GET` | `/api/events/{event}/mentionable-users` | `api` · `auth:sanctum` |
 | `POST` | `/api/events/{event}/restore` | `api` · `auth:sanctum` |
 | `GET` | `/api/events/{event}/service-sheet` | `api` · `auth:sanctum` |
@@ -945,6 +947,7 @@ De la tabla `permissions`, que es la fuente de verdad: **no están en el código
 | `storage.create-free-folders` | — |
 | `storage.archive` | — |
 | `reports.clss` | — |
+| `events.mass-manage` | — |
 
 
 ## 4. Esquema de datos — `mantenimientos`
@@ -983,6 +986,7 @@ migraciones**: reflejan lo que hay, no lo que se pretendía.
 - **`device_tokens`** — id (núm), user_id (núm), token (texto), platform (texto), provider (texto), app_version (texto, opcional), device_name (texto, opcional), last_seen_at (fecha, opcional), created_at (fecha, opcional), updated_at (fecha, opcional)
 - **`devices`** — id (núm), directory_id (núm), name (texto, opcional), device_type (texto, opcional), brand (texto, opcional), model (texto, opcional), serial_number (texto, opcional), location (texto, opcional), status (texto, opcional), notes (texto largo, opcional), is_active (sí/no), created_by (núm, opcional), created_at (fecha, opcional), updated_at (fecha, opcional), custom_fields (json, opcional), archived_at (fecha, opcional)
 - **`directories`** — id (núm), site_id (núm), catalog_id (núm), name (texto, opcional), notes (texto largo, opcional), is_active (sí/no), created_by (núm, opcional), created_at (fecha, opcional), updated_at (fecha, opcional)
+- **`event_affected_devices`** — id (núm), event_id (núm), device_id (núm, opcional), label (texto, opcional), panel (texto, opcional), lazo (texto, opcional), direccion (texto, opcional), tipo (texto, opcional), occurred_at (fecha, opcional), restored_at (fecha, opcional), created_at (fecha, opcional), updated_at (fecha, opcional)
 - **`event_automation_runs`** — id (núm), event_automation_id (núm), event_id (núm), status (texto), result (json, opcional), error (texto largo, opcional), ran_at (fecha)
 - **`event_comment_mentions`** — id (núm), comment_id (núm), user_id (núm), created_at (fecha, opcional), updated_at (fecha, opcional)
 - **`event_comments`** — id (núm), event_id (núm), user_id (núm), parent_id (núm, opcional), body (texto largo), deleted_at (fecha, opcional), created_at (fecha, opcional), updated_at (fecha, opcional)
@@ -997,7 +1001,7 @@ migraciones**: reflejan lo que hay, no lo que se pretendía.
 - **`event_type_systems`** — id (núm), event_type_id (núm), system_id (núm), created_at (fecha, opcional), updated_at (fecha, opcional)
 - **`event_type_transitions`** — id (núm), event_type_id (núm), from_status_id (núm), to_status_id (núm), created_at (fecha, opcional), updated_at (fecha, opcional)
 - **`event_types`** — id (núm), label (texto), nature (texto), color (texto), default_priority (texto), sort_order (núm), is_active (sí/no), created_by (núm, opcional), created_at (fecha, opcional), updated_at (fecha, opcional)
-- **`events`** — id (núm), folio (texto), client_id (núm), site_id (núm), system_id (núm), event_type_id (núm), device_id (núm, opcional), status_id (núm), priority (texto), description (texto largo), field_values (json, opcional), created_by (núm), assigned_to (núm, opcional), occurred_at (fecha, opcional), created_at (fecha, opcional), updated_at (fecha, opcional), client_uuid (texto, opcional), impact (texto, opcional), urgency (texto, opcional), priority_auto (sí/no), scheduled_attention_at (fecha, opcional), images (json, opcional), ai_diagnosis (json, opcional), ai_diagnosis_at (fecha, opcional), ai_summary (texto largo, opcional), ai_summary_at (fecha, opcional), ai_summary_stale (sí/no), archived_at (fecha, opcional), source_ref (texto, opcional), assigned_at (fecha, opcional)
+- **`events`** — id (núm), folio (texto), client_id (núm), site_id (núm), system_id (núm), event_type_id (núm), device_id (núm, opcional), status_id (núm), priority (texto), description (texto largo), field_values (json, opcional), created_by (núm), assigned_to (núm, opcional), occurred_at (fecha, opcional), created_at (fecha, opcional), updated_at (fecha, opcional), client_uuid (texto, opcional), impact (texto, opcional), urgency (texto, opcional), priority_auto (sí/no), scheduled_attention_at (fecha, opcional), images (json, opcional), ai_diagnosis (json, opcional), ai_diagnosis_at (fecha, opcional), ai_summary (texto largo, opcional), ai_summary_at (fecha, opcional), ai_summary_stale (sí/no), archived_at (fecha, opcional), source_ref (texto, opcional), assigned_at (fecha, opcional), parent_event_id (núm, opcional), is_mass (sí/no), mass_origin (json, opcional)
 - **`executive_report_templates`** — id (núm), site_id (núm), system_id (núm, opcional), name (texto), config (json), created_by (núm, opcional), created_at (fecha, opcional), updated_at (fecha, opcional)
 - **`floor_plan_directory_filters`** — id (núm), floor_plan_id (núm), directory_id (núm), filters (json), created_at (fecha, opcional), updated_at (fecha, opcional)
 - **`floor_plans`** — id (núm), site_id (núm), name (texto), image_url (texto), image_width (núm, opcional), image_height (núm, opcional), sort_order (núm), is_active (sí/no), created_by (núm, opcional), created_at (fecha, opcional), updated_at (fecha, opcional)
@@ -1054,6 +1058,7 @@ migraciones**: reflejan lo que hay, no lo que se pretendía.
 | `activity:prune` | Elimina los registros de auditoría más antiguos que N días (por defecto 90). | `15 3 * * *` |
 | `ai:ingest-docs` | Ingesta manuales/guías al RAG del asistente (extrae texto, embebe y guarda). | a mano |
 | `app-errors:prune` | Elimina los errores de la app móvil más antiguos que N días (por defecto 90). | `20 3 * * *` |
+| `clss:fallas-masivas` | Agrupa en una incidencia de falla masiva las ráfagas de fallas de CLSS del mismo panel y lazo | `*/15 * * * *` |
 | `devicetypes:transfer` | Exporta/importa tipos de dispositivo (con nomenclatura) entre ambientes | a mano |
 | `manttos:inventario` | Genera docs/INVENTARIO.md con el estado real de rutas, esquema y comandos | a mano |
 | `media:optimize` | Reduce el peso de las imágenes ya almacenadas, sin cambiar de formato | a mano |
